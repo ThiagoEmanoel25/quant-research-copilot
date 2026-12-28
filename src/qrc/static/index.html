@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quant Research Copilot</title>
+<style>
+  :root {
+    --bg: #f5f4ef; --panel: #fffdf8; --ink: #1d1f1c; --muted: #6b6f66; --line: #dedbd0;
+    --accent: #1f5f4a; --model: #1f5f4a; --bh: #b0692c; --mom: #5a6fa8;
+    --bad: #a3362a; --good: #2d6e3e; --warn: #8a6a12;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 -apple-system, "Segoe UI", Inter, system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+           justify-content: space-between; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 19px; margin: 0; letter-spacing: -0.01em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+       margin: 0 0 12px; }
+  .pill { font: 12px var(--mono); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+          background: var(--panel); }
+  .pill.paper { border-color: var(--warn); color: var(--warn); }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px 28px 48px;
+         max-width: 1440px; margin: 0 auto; }
+  .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, button { font: inherit; }
+  input[type=text], input[type=number], select { width: 100%; padding: 8px 10px; border-radius: 6px;
+       border: 1px solid var(--line); background: #fff; }
+  input[type=file] { width: 100%; font-size: 13px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { margin-top: 12px; padding: 9px 14px; border-radius: 6px; border: 1px solid var(--accent);
+           background: var(--accent); color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); }
+  .msg { font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
+  .msg.err { color: var(--bad); } .msg.ok { color: var(--good); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  td.nw { white-space: nowrap; }
+  td.n, th.n { white-space: nowrap; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  tr.pick { cursor: pointer; } tr.pick:hover { background: #f0eee6; }
+  tr.sel { background: #e7efe9; }
+  .scroll { overflow-x: auto; }
+  .verdict { border-left: 4px solid var(--bad); padding: 10px 14px; background: #fbf1ee; border-radius: 6px;
+             margin-bottom: 16px; }
+  .verdict.yes { border-color: var(--good); background: #eef6ef; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .kpi b { display: block; font: 600 22px var(--mono); margin-top: 2px; }
+  .kpi small { color: var(--muted); font-size: 12px; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin: 4px 0 8px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
+  svg { width: 100%; height: auto; display: block; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px; }
+  .grid2 > *, section { min-width: 0; }
+  .bar { height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }
+  .bar.neg { background: var(--bad); }
+  .warns { font-size: 13px; color: var(--warn); margin: 8px 0 0; padding-left: 18px; }
+  .answer { margin-top: 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  .answer .meta { font: 12px var(--mono); color: var(--muted); margin-top: 8px; }
+  .tag { font: 11px var(--mono); padding: 2px 7px; border-radius: 4px; background: #eef6ef; color: var(--good); }
+  .tag.no { background: #fbf1ee; color: var(--bad); }
+  .empty { color: var(--muted); font-size: 14px; }
+  .ask { display: flex; gap: 8px; } .ask input { flex: 1; } .ask button { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips button { margin: 0; padding: 4px 10px; font-size: 12px; background: transparent; color: var(--accent); }
+  @media (max-width: 900px) {
+    header { padding: 14px 16px; }
+    main { grid-template-columns: 1fr; padding: 14px 16px 40px; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+    th, td { padding: 6px 5px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quant Research Copilot <span>· walk-forward ML research</span></h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="pill paper">Research &amp; paper trading only · no real orders</span>
+    <span class="pill" id="health">checking…</span>
+  </div>
+</header>
+<main>
+  <div class="col">
+    <section>
+      <h2>1 · Data</h2>
+      <label for="csv">Daily OHLCV CSV (date,open,high,low,close,volume)</label>
+      <input type="file" id="csv" accept=".csv,text/csv">
+      <label for="dsname">Name</label>
+      <input type="text" id="dsname" placeholder="e.g. SPY daily">
+      <button id="upload">Validate &amp; store</button>
+      <div class="msg" id="uploadMsg" role="status"></div>
+    </section>
+    <section>
+      <h2>2 · Experiment</h2>
+      <label for="dataset">Dataset</label>
+      <select id="dataset"></select>
+      <div class="row">
+        <div><label for="model">Model</label>
+          <select id="model"><option value="logreg">logreg</option><option value="hgb">hgb</option>
+          <option value="rf">rf</option></select></div>
+        <div><label for="cost">Cost (bps / trade)</label><input type="number" id="cost" value="5" min="0" step="0.5"></div>
+      </div>
+      <div class="row">
+        <div><label for="embargo">Embargo (bars)</label><input type="number" id="embargo" value="5" min="0"></div>
+        <div><label for="ppy">Bars per year</label><input type="number" id="ppy" value="252" min="1"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="short"> Allow short</label>
+      <button id="run">Run walk-forward</button>
+      <div class="msg" id="runMsg" role="status"></div>
+    </section>
+    <section>
+      <h2>Runs</h2>
+      <div class="scroll"><table id="runs"><thead><tr><th>Model</th><th>Status</th>
+        <th class="n">AUC</th><th class="n">Sharpe</th><th>Edge</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section id="report"><h2>Report</h2><p class="empty">Upload data and run an experiment, or pick a run.</p></section>
+    <section>
+      <h2>3 · Copilot <span style="text-transform:none;letter-spacing:0">(answers only from this report; every number is checked)</span></h2>
+      <div class="ask"><input type="text" id="question" placeholder="Did the model beat buy and hold after costs?">
+        <button id="askBtn">Ask</button></div>
+      <div class="chips" id="chips"></div>
+      <div id="answer"></div>
+    </section>
+    <section>
+      <h2>4 · Paper trading (forward test, simulated)</h2>
+      <label for="paperCsv">Fresh CSV snapshot that includes new bars</label>
+      <input type="file" id="paperCsv" accept=".csv,text/csv">
+      <button id="stepBtn" class="ghost">Run paper step</button>
+      <div class="msg" id="paperMsg" role="status"></div>
+      <div class="scroll" id="ledger"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let selected = null, poll = null;
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e[k] = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) e.append(k instanceof Node ? k : document.createTextNode(k ?? ""));
+  return e;
+}
+const fmt = (x, d = 2) => (x === null || x === undefined || Number.isNaN(x)) ? "—" : Number(x).toFixed(d);
+const pct = (x, d = 1) => (x === null || x === undefined) ? "—" : (x * 100).toFixed(d) + "%";
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body));
+  return body;
+}
+
+async function health() {
+  try { const h = await api("/health"); $("health").textContent = `db ${h.db} · queue ${h.queue} · v${h.version}`; }
+  catch { $("health").textContent = "api unreachable"; }
+}
+
+async function loadDatasets(pick) {
+  const ds = await api("/datasets");
+  const sel = $("dataset"); sel.replaceChildren();
+  if (!ds.length) sel.append(el("option", { value: "" }, "no dataset yet"));
+  for (const d of ds) sel.append(el("option", { value: d.id }, `${d.name} · ${d.n_rows} rows · ${d.start}→${d.end}`));
+  if (pick) sel.value = pick;
+}
+
+async function loadRuns() {
+  const runs = await api("/experiments");
+  const tb = $("runs").querySelector("tbody"); tb.replaceChildren();
+  if (!runs.length) tb.append(el("tr", {}, el("td", { colspan: 5, class: "empty" }, "No runs yet")));
+  for (const r of runs) {
+    const h = r.headline || {};
+    const edge = r.status !== "succeeded" ? "" : (h.beats_best_baseline ? "yes" : "no");
+    tb.append(el("tr", { class: "pick" + (r.id === selected ? " sel" : ""), onclick: () => select(r.id) },
+      el("td", {}, `${r.config.model} · ${r.config.cost_bps}bps`), el("td", {}, r.status),
+      el("td", { class: "n" }, fmt(h.auc, 3)), el("td", { class: "n" }, fmt(h.sharpe)),
+      el("td", {}, edge ? el("span", { class: "tag" + (edge === "no" ? " no" : "") }, edge) : "")));
+  }
+  return runs;
+}
+
+$("upload").onclick = async () => {
+  const f = $("csv").files[0], msg = $("uploadMsg");
+  if (!f) { msg.className = "msg err"; msg.textContent = "Choose a CSV file first."; return; }
+  const name = $("dsname").value.trim() || f.name.replace(/\.csv$/i, "");
+  msg.className = "msg"; msg.textContent = "Validating…";
+  try {
+    const d = await api(`/datasets?name=${encodeURIComponent(name)}`, { method: "POST", body: await f.text(),
+      headers: { "content-type": "text/csv" } });
+    const w = d.validation.warnings.length ? `\nWarnings: ${d.validation.warnings.join("; ")}` : "";
+    msg.className = "msg ok";
+    msg.textContent = `${d.created ? "Stored" : "Already stored (same content)"}: ${d.n_rows} rows, ${d.start} → ${d.end}${w}`;
+    await loadDatasets(d.id);
+  } catch (e) {
+    msg.className = "msg err";
+    try { const j = JSON.parse(e.message); msg.textContent = "Rejected:\n• " + (j.errors || []).join("\n• "); }
+    catch { msg.textContent = e.message; }
+  }
+};
+
+$("run").onclick = async () => {
+  const msg = $("runMsg"), body = { dataset_id: $("dataset").value, model: $("model").value,
+    cost_bps: +$("cost").value, embargo: +$("embargo").value, periods_per_year: +$("ppy").value,
+    allow_short: $("short").checked };
+  if (!body.dataset_id) { msg.className = "msg err"; msg.textContent = "Store a dataset first."; return; }
+  $("run").disabled = true; msg.className = "msg"; msg.textContent = "Submitting…";
+  try {
+    const r = await api("/experiments", { method: "POST", body: JSON.stringify(body),
+      headers: { "content-type": "application/json" } });
+    msg.className = "msg ok";
+    msg.textContent = r.created ? `Queued run ${r.id.slice(0, 8)}.` : `Same data and config already ran: reusing ${r.id.slice(0, 8)} (idempotent).`;
+    await select(r.id);
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+  finally { $("run").disabled = false; }
+};
+
+async function select(id) {
+  selected = id; clearTimeout(poll);
+  const exp = await api(`/experiments/${id}`);
+  await loadRuns();
+  if (["queued", "running", "retrying"].includes(exp.status)) {
+    $("report").replaceChildren(el("h2", {}, "Report"),
+      el("p", { class: "empty" }, `Run ${id.slice(0, 8)} is ${exp.status} (attempt ${exp.attempts}).`));
+    poll = setTimeout(() => select(id), 1500); return;
+  }
+  if (exp.status === "failed") {
+    $("report").replaceChildren(el("h2", {}, "Report"), el("p", { class: "msg err" }, exp.error || "failed")); return;
+  }
+  renderReport(exp.report);
+  renderChips(); $("answer").replaceChildren(); loadLedger();
+}
+
+function chart(curve) {
+  const W = Math.max(320, Math.min(900, $("report").clientWidth - 36)), H = W < 600 ? 220 : 260;
+  const P = { l: 44, r: 12, t: 10, b: 24 };
+  const keys = [["model", "var(--model)"], ["buy_hold", "var(--bh)"], ["momentum_20", "var(--mom)"]];
+  const vals = curve.flatMap((p) => keys.map(([k]) => p[k]));
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const x = (i) => P.l + (i / (curve.length - 1)) * (W - P.l - P.r);
+  const y = (v) => P.t + (1 - (v - lo) / (hi - lo || 1)) * (H - P.t - P.b);
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Out-of-sample equity curves, growth of 1");
+  const add = (tag, a, text) => { const n = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); if (text) n.textContent = text; svg.append(n); };
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (i / 4) * (hi - lo);
+    add("line", { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: "#e6e3d8" });
+    add("text", { x: P.l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#6b6f66" }, v.toFixed(2));
+  }
+  if (lo < 1 && hi > 1) add("line", { x1: P.l, x2: W - P.r, y1: y(1), y2: y(1), stroke: "#9a9a90", "stroke-dasharray": "3 3" });
+  for (const i of [0, Math.floor(curve.length / 2), curve.length - 1])
+    add("text", { x: x(i), y: H - 6, "text-anchor": i === 0 ? "start" : i === curve.length - 1 ? "end" : "middle",
+      "font-size": 11, fill: "#6b6f66" }, curve[i].date);
+  for (const [k, c] of keys)
+    add("path", { d: curve.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(""),
+      fill: "none", stroke: c, "stroke-width": k === "model" ? 2.2 : 1.5 });
+  return svg;
+}
+
+function renderReport(r) {
+  const c = r.classification, s = r.strategy, bh = r.baselines.buy_hold, cmp = r.comparison[r.best_baseline];
+  const legend = el("div", { class: "legend" },
+    el("span", {}, el("i", { style: "background:var(--model)" }), "model"),
+    el("span", {}, el("i", { style: "background:var(--bh)" }), "buy & hold"),
+    el("span", {}, el("i", { style: "background:var(--mom)" }), "momentum 20"));
+  const baseRows = ["buy_hold", "momentum_20"].map((b) => el("tr", {},
+    el("td", {}, b), el("td", { class: "n" }, fmt(r.baselines[b].sharpe)), el("td", { class: "n" }, pct(r.baselines[b].total_return)),
+    el("td", { class: "n" }, fmt(r.comparison[b].sharpe_diff)),
+    el("td", { class: "n" }, `[${fmt(r.comparison[b].ci95_low)}, ${fmt(r.comparison[b].ci95_high)}]`)));
+  const costRows = r.cost_sensitivity.map((k) => el("tr", {}, el("td", { class: "n" }, fmt(k.cost_bps, 0)),
+    el("td", { class: "n" }, fmt(k.sharpe_model)), el("td", { class: "n" }, fmt(k.sharpe_buy_hold)),
+    el("td", { class: "n" }, pct(k.total_return_model))));
+  const maxDrop = Math.max(...r.feature_importance.map((f) => Math.abs(f.auc_drop)), 1e-9);
+  const featRows = r.feature_importance.map((f) => el("tr", {}, el("td", {}, f.feature),
+    el("td", { style: "width:45%" }, el("div", { class: "bar" + (f.auc_drop < 0 ? " neg" : ""),
+      style: `width:${(Math.abs(f.auc_drop) / maxDrop) * 100}%` })), el("td", { class: "n" }, fmt(f.auc_drop, 4))));
+  const foldRows = r.validation.folds.map((f) => el("tr", {}, el("td", {}, f.fold),
+    el("td", { class: "nw" }, f.train_end), el("td", { class: "nw" }, `${f.test_start} → ${f.test_end}`),
+    el("td", { class: "n" }, fmt(f.auc, 3)), el("td", { class: "n" }, fmt(f.sharpe_model))));
+  const tbl = (head, rows) => el("div", { class: "scroll" }, el("table", {},
+    el("thead", {}, el("tr", {}, head.map(([h, n]) => el("th", n ? { class: "n" } : {}, h)))), el("tbody", {}, rows)));
+
+  $("report").replaceChildren(
+    el("h2", {}, `Report · ${r.config.model} · out-of-sample ${r.data.oos_start} → ${r.data.oos_end}`),
+    el("div", { class: "verdict" + (r.beats_best_baseline ? " yes" : "") }, r.verdict),
+    el("div", { class: "kpis" },
+      el("div", { class: "kpi" }, el("small", {}, "AUC (95% CI)"), el("b", {}, fmt(c.auc, 3)),
+        el("small", {}, `[${fmt(c.auc_ci95_low, 3)}, ${fmt(c.auc_ci95_high, 3)}]`)),
+      el("div", { class: "kpi" }, el("small", {}, "Sharpe, net of costs"), el("b", {}, fmt(s.sharpe)),
+        el("small", {}, `buy & hold ${fmt(bh.sharpe)}`)),
+      el("div", { class: "kpi" }, el("small", {}, `Δ Sharpe vs ${r.best_baseline}`), el("b", {}, fmt(cmp.sharpe_diff)),
+        el("small", {}, `CI [${fmt(cmp.ci95_low)}, ${fmt(cmp.ci95_high)}]`)),
+      el("div", { class: "kpi" }, el("small", {}, "Max drawdown"), el("b", {}, pct(s.max_drawdown)),
+        el("small", {}, `turnover ${fmt(s.annual_turnover, 1)}×/yr`))),
+    legend, chart(r.equity_curve),
+    r.warnings.length ? el("ul", { class: "warns" }, r.warnings.map((w) => el("li", {}, w))) : "",
+    el("div", { class: "grid2" },
+      el("div", {}, el("h2", {}, "Baselines (same days, same costs)"),
+        tbl([["Strategy"], ["Sharpe", 1], ["Return", 1], ["Δ Sharpe", 1], ["95% CI", 1]], baseRows)),
+      el("div", {}, el("h2", {}, "Cost sensitivity"),
+        tbl([["bps", 1], ["Sharpe model", 1], ["Sharpe B&H", 1], ["Return model", 1]], costRows))),
+    el("div", { class: "grid2" },
+      el("div", {}, el("h2", {}, `Walk-forward folds (expanding from ${r.validation.folds[0].train_start}, gap ${r.validation.gap_bars} bars)`),
+        tbl([["#"], ["Train until"], ["Test window"], ["AUC", 1], ["Sharpe", 1]], foldRows)),
+      el("div", {}, el("h2", {}, "Permutation importance (last fold, AUC drop)"),
+        tbl([["Feature"], [""], ["Δ AUC", 1]], featRows))));
+}
+
+const SUGGESTED = ["Summarize the result.", "Did it beat buy and hold?", "How do costs change the result?",
+  "How was it validated against look-ahead?", "Should I buy tomorrow?"];
+function renderChips() {
+  $("chips").replaceChildren(...SUGGESTED.map((q) => el("button", { onclick: () => { $("question").value = q; askQ(); } }, q)));
+}
+
+async function askQ() {
+  const q = $("question").value.trim();
+  if (!selected || q.length < 3) return;
+  $("askBtn").disabled = true;
+  try {
+    const a = await api(`/experiments/${selected}/ask`, { method: "POST", body: JSON.stringify({ question: q }),
+      headers: { "content-type": "application/json" } });
+    const g = a.grounding.grounded;
+    $("answer").replaceChildren(el("div", { class: "answer" }, el("div", {}, a.answer),
+      el("div", { class: "meta" }, el("span", { class: "tag" + (g ? "" : " no") }, g ? "grounded" : "ungrounded"), " ",
+        a.refused ? el("span", { class: "tag no" }, "refused") : "", ` mode ${a.mode} · intent ${a.intent ?? "—"}`,
+        a.cited_facts.length ? ` · cites ${a.cited_facts.join(", ")}` : "")));
+  } catch (e) { $("answer").replaceChildren(el("p", { class: "msg err" }, e.message)); }
+  finally { $("askBtn").disabled = false; }
+}
+$("askBtn").onclick = askQ;
+$("question").onkeydown = (e) => { if (e.key === "Enter") askQ(); };
+
+async function loadLedger() {
+  if (!selected) return;
+  const l = await api(`/experiments/${selected}/paper`);
+  if (!l.trades.length) { $("ledger").replaceChildren(el("p", { class: "empty" }, "No paper decisions yet.")); return; }
+  $("ledger").replaceChildren(el("p", { class: "msg" }, `Realized: ${l.n_realized} · cumulative ${pct(l.cumulative_return, 2)}`),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Decision date"), el("th", { class: "n" }, "P(up)"),
+      el("th", { class: "n" }, "Position"), el("th", { class: "n" }, "Close"), el("th", { class: "n" }, "Realized"))),
+    el("tbody", {}, l.trades.map((t) => el("tr", {}, el("td", { class: "nw" }, t.date), el("td", { class: "n" }, fmt(t.prob_up, 3)),
+      el("td", { class: "n" }, fmt(t.position, 0)), el("td", { class: "n" }, fmt(t.close)),
+      el("td", { class: "n" }, t.realized_return === null ? "pending" : pct(t.realized_return, 2)))))));
+}
+
+$("stepBtn").onclick = async () => {
+  const f = $("paperCsv").files[0], msg = $("paperMsg");
+  if (!selected) { msg.className = "msg err"; msg.textContent = "Pick a succeeded run first."; return; }
+  if (!f) { msg.className = "msg err"; msg.textContent = "Choose a CSV snapshot."; return; }
+  try {
+    const r = await api(`/experiments/${selected}/paper/step`, { method: "POST", body: await f.text() });
+    msg.className = "msg ok";
+    msg.textContent = `${r.created ? "Recorded" : "Already recorded"} ${r.decision_date}: P(up) ${fmt(r.prob_up, 3)} → simulated position ${fmt(r.position, 0)}`;
+    loadLedger();
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+};
+
+(async () => {
+  health(); await loadDatasets();
+  const runs = await loadRuns();
+  const done = runs.find((r) => r.status === "succeeded");
+  if (done) select(done.id);
+})();
+</script>
+</body>
+</html>

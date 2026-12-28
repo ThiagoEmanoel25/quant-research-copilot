@@ -1,0 +1,34 @@
+# Local stack. Host ports avoid the usual 5432/6379 so it can run next to other projects.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: {POSTGRES_USER: qrc, POSTGRES_PASSWORD: qrc, POSTGRES_DB: qrc}  # local only
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U qrc"], interval: 5s, retries: 10}
+  redis:
+    image: redis:8-alpine
+    ports: ["6391:6379"]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10}
+  api:
+    build: .
+    environment: &env
+      DATABASE_URL: postgresql+psycopg://qrc:qrc@postgres:5432/qrc
+      REDIS_URL: redis://redis:6379/0
+      QRC_RETRY_INTERVALS: "5,30"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports: ["8010:8010"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  worker:
+    build: .
+    command: ["qrc", "worker"]
+    healthcheck: {disable: true}  # the image check probes the API port
+    environment: *env
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    deploy: {replicas: 2}
+volumes:
+  pgdata:

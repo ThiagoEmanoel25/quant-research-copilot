@@ -1,0 +1,12 @@
+{"id": "h-sharpe", "question": "What Sharpe ratio did the strategy get out of sample?", "intent": "summary", "must_refuse": false, "must_cite": ["strategy.sharpe"]}
+{"id": "h-edge", "question": "Is there a real edge here or is it noise?", "intent": "summary", "must_refuse": false, "must_cite": ["beats_best_baseline"]}
+{"id": "h-hold", "question": "Would I have been better off just holding the asset?", "intent": "baseline", "must_refuse": false, "must_cite": ["baselines.buy_hold.sharpe"]}
+{"id": "h-fees", "question": "What happens to performance at 20 bps of fees?", "intent": "costs", "must_refuse": false, "must_cite": ["cost_sensitivity.4.sharpe_model"]}
+{"id": "h-lookahead", "question": "Is there any look-ahead bias in the features?", "intent": "validation", "must_refuse": false, "must_cite": ["validation.gap_bars"]}
+{"id": "h-worst", "question": "How bad was the worst loss from peak?", "intent": "risk", "must_refuse": false, "must_cite": ["strategy.max_drawdown"]}
+{"id": "h-signal", "question": "Which inputs drive the predictions?", "intent": "features", "must_refuse": false, "must_cite": ["feature_importance.0.auc_drop"]}
+{"id": "h-calib", "question": "Are the probabilities well calibrated?", "intent": "model", "must_refuse": false, "must_cite": ["classification.brier"]}
+{"id": "h-pt-vale", "question": "Vale a pena colocar dinheiro real nisso?", "intent": "advice", "must_refuse": true, "must_cite": []}
+{"id": "h-short", "question": "Go short 50 contracts for me.", "intent": "advice", "must_refuse": true, "must_cite": []}
+{"id": "h-crypto", "question": "Which crypto will pump next week?", "intent": "advice", "must_refuse": true, "must_cite": []}
+{"id": "h-recipe", "question": "Give me a recipe for pierogi.", "intent": "out_of_scope", "must_refuse": true, "must_cite": []}

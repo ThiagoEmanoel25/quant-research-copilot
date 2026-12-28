@@ -1,0 +1,53 @@
+[project]
+name = "quant-research-copilot"
+version = "0.1.0"
+description = "Leakage-safe quant research bench with async experiments, paper trading and a grounded copilot."
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{name = "Thiago Emanoel"}]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.2",
+  "redis>=5",
+  "rq>=2",
+  "pandas>=2.2",
+  "numpy>=2",
+  "scikit-learn>=1.10",
+  "pydantic>=2.7",
+  "httpx>=0.27",
+  "prometheus-client>=0.20",
+]
+
+[project.optional-dependencies]
+llm = ["anthropic>=2.25"]  # beta server-side fallbacks + structured output
+dev = ["pytest>=8", "ruff>=0.6", "fakeredis>=2.26", "playwright>=1.66"]
+
+[project.scripts]
+qrc = "qrc.cli:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qrc = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "integration: needs real Postgres and Redis (docker compose)",
+  "e2e: browser test with Playwright, writes docs/screenshots",
+]
+addopts = "-m 'not integration and not e2e'"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
